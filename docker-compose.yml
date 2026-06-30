@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  # 1. Full-Stack Web Application (Express + React Vite)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/community_hero?schema=public
+      - REDIS_URL=redis://cache:6379
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_MAPS_PLATFORM_KEY=${GOOGLE_MAPS_PLATFORM_KEY}
+    depends_on:
+      - db
+      - cache
+
+  # 2. Relational Database with Geospatial PostGIS Extension (Required by BRD Section 8.2)
+  db:
+    image: postgis/postgis:15-3.3-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: community_hero
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 3. Redis Cache for Session & Rate-Limiting (Required by BRD Section 11.1)
+  cache:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
